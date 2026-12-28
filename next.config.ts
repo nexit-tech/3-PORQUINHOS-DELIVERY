@@ -19,6 +19,12 @@ const nextConfig: NextConfig = {
   // produção. O projeto está com `tsc --noEmit` limpo, então dá para exigir.
   typescript: { ignoreBuildErrors: false },
   
+  // Link divulgado para o cliente é tresporquinhos.tech/pedidos; a loja
+  // mora em /pedido.
+  async redirects() {
+    return [{ source: '/pedidos', destination: '/pedido', permanent: false }];
+  },
+
   images: {
     unoptimized: true,
     remotePatterns: [
