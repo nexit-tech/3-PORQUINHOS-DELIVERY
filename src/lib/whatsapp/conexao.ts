@@ -272,6 +272,22 @@ export async function conectarWhatsapp({ soComSessao = false } = {}) {
   return statusWhatsapp();
 }
 
+/**
+ * Versão do WhatsApp Web que o socket anuncia. A que vem dentro do Baileys
+ * envelhece: quando o WhatsApp para de aceitá-la, a conexão fecha com 405
+ * antes de mandar QR Code e o painel fica sem QR. Pega a atual na internet
+ * e, se não der, cai na embutida.
+ */
+async function versaoDoWhatsapp(baileys: typeof import('baileys')) {
+  try {
+    const { version } = await baileys.fetchLatestBaileysVersion();
+    return version;
+  } catch (e) {
+    console.warn('[whatsapp] Não consegui buscar a versão atual do WhatsApp Web, usando a embutida:', e);
+    return undefined;
+  }
+}
+
 async function abrir(soComSessao: boolean) {
   const baileys = await import('baileys');
   const { default: makeWASocket, DisconnectReason, Browsers } = baileys;
@@ -287,8 +303,11 @@ async function abrir(soComSessao: boolean) {
   conexao.estado = 'conectando';
   publicarStatus();
 
+  const version = await versaoDoWhatsapp(baileys);
+
   const sock = makeWASocket({
     auth: state,
+    version,
     logger,
     browser: Browsers.ubuntu('3 Porquinhos Delivery'),
     // Sem isso o celular da loja para de tocar notificação: o WhatsApp acha
@@ -354,7 +373,14 @@ async function abrir(soComSessao: boolean) {
     }
 
     // QR Code expirou sem ninguém ler. Para aqui; o painel gera outro.
-    if (!tinhaSessao) return;
+    if (!tinhaSessao) {
+      // 408 = QR expirou. Qualquer outro código (ex.: 405, versão recusada)
+      // é falha de verdade e precisa aparecer no log.
+      if (codigo !== DisconnectReason.timedOut) {
+        console.warn(`[whatsapp] Conexão fechou antes do QR Code (código ${codigo}).`);
+      }
+      return;
+    }
 
     // Queda de rede, restart do WhatsApp etc. Tenta de novo, cada vez esperando
     // mais (até 1 min), para não martelar o servidor deles.

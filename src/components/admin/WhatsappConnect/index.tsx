@@ -44,7 +44,7 @@ async function statusPeloBanco(): Promise<Status> {
   return { estado: salvo!.estado ?? 'desligado', qr: null, numero: salvo!.numero ?? null };
 }
 
-const SITE = (process.env.NEXT_PUBLIC_APP_URL || 'https://delivery.tresporquinhos.com').replace(/\/+$/, '');
+const SITE = (process.env.NEXT_PUBLIC_APP_URL || 'https://3-porquinhos-delivery-production.up.railway.app').replace(/\/+$/, '');
 
 const formatarNumero = (n: string | null) =>
   n?.replace(/^55(\d{2})(\d{4,5})(\d{4})$/, '($1) $2-$3') ?? '';
